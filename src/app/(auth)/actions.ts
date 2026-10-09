@@ -12,6 +12,34 @@ function readField(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "").trim();
 }
 
+// O Supabase retorna o erro cru do GoTrue/fetch (ex.: "fetch failed" quando
+// o servidor não consegue alcançar o Supabase) — isso não diz nada pro
+// motorista. Traduz os casos mais comuns antes de mostrar na tela.
+function friendlyAuthError(message: string): string {
+  const normalized = message.toLowerCase();
+
+  if (normalized.includes("invalid login credentials")) {
+    return "E-mail ou senha incorretos.";
+  }
+  if (normalized.includes("email not confirmed")) {
+    return "Confirme seu e-mail antes de entrar.";
+  }
+  if (normalized.includes("user already registered")) {
+    return "Já existe uma conta com esse e-mail.";
+  }
+  if (
+    normalized.includes("fetch failed") ||
+    normalized.includes("network") ||
+    normalized.includes("timeout") ||
+    normalized.includes("econnrefused") ||
+    normalized.includes("enotfound")
+  ) {
+    return "Não conseguimos conectar ao servidor agora. Tente novamente em instantes.";
+  }
+
+  return message;
+}
+
 export async function signIn(formData: FormData) {
   const email = readField(formData, "email");
   const password = readField(formData, "password");
@@ -23,7 +51,9 @@ export async function signIn(formData: FormData) {
   });
 
   if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}`);
+    redirect(
+      `/login?error=${encodeURIComponent(friendlyAuthError(error.message))}`,
+    );
   }
 
   const context = await getUserContext();
@@ -57,7 +87,9 @@ export async function signUpMotorista(formData: FormData) {
   });
 
   if (error) {
-    redirect(`/cadastro?error=${encodeURIComponent(error.message)}`);
+    redirect(
+      `/cadastro?error=${encodeURIComponent(friendlyAuthError(error.message))}`,
+    );
   }
 
   if (!data.session) {
@@ -74,7 +106,9 @@ export async function signUpMotorista(formData: FormData) {
   });
 
   if (rpcError) {
-    redirect(`/cadastro?error=${encodeURIComponent(rpcError.message)}`);
+    redirect(
+      `/cadastro?error=${encodeURIComponent(friendlyAuthError(rpcError.message))}`,
+    );
   }
 
   redirect("/motorista");
@@ -106,7 +140,9 @@ export async function signUpResponsavel(token: string, formData: FormData) {
   const { data, error } = await supabase.auth.signUp({ email, password });
 
   if (error) {
-    redirect(`/convite/${token}?error=${encodeURIComponent(error.message)}`);
+    redirect(
+      `/convite/${token}?error=${encodeURIComponent(friendlyAuthError(error.message))}`,
+    );
   }
 
   if (!data.session) {
@@ -131,7 +167,9 @@ export async function signInResponsavel(token: string, formData: FormData) {
   });
 
   if (error) {
-    redirect(`/convite/${token}?error=${encodeURIComponent(error.message)}`);
+    redirect(
+      `/convite/${token}?error=${encodeURIComponent(friendlyAuthError(error.message))}`,
+    );
   }
 
   await claimInviteOrRedirect(token);
@@ -167,7 +205,7 @@ export async function signUpMotoristaInvite(
 
   if (error) {
     redirect(
-      `/convite-motorista/${token}?error=${encodeURIComponent(error.message)}`,
+      `/convite-motorista/${token}?error=${encodeURIComponent(friendlyAuthError(error.message))}`,
     );
   }
 
@@ -197,7 +235,7 @@ export async function signInMotoristaInvite(
 
   if (error) {
     redirect(
-      `/convite-motorista/${token}?error=${encodeURIComponent(error.message)}`,
+      `/convite-motorista/${token}?error=${encodeURIComponent(friendlyAuthError(error.message))}`,
     );
   }
 
