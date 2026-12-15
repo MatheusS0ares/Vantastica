@@ -51,16 +51,20 @@ union all
 select '0014_get_user_context_rpc',
   exists (select 1 from pg_proc where proname = 'get_user_context')
 union all
+-- Funções "returns table" não têm um tipo de linha próprio em pg_type,
+-- então a checagem antiga por pg_attribute dava sempre false. Os nomes
+-- das colunas de saída ficam em proargnames.
 select '0015_get_user_context_van_photo',
-  exists (
-    select 1
-    from pg_proc p
-    join pg_type t on t.oid = p.prorettype
-    join pg_attribute a on a.attrelid = t.typrelid
-    where p.proname = 'get_user_context'
-      and a.attname = 'organization_van_photo_url'
-  )
+  exists (select 1 from pg_proc
+          where proname = 'get_user_context'
+            and 'organization_van_photo_url' = any (proargnames))
 union all
 select '0016_organization_subscriptions',
   to_regclass('public.organization_subscriptions') is not null
+  and exists (select 1 from pg_proc
+              where proname = 'get_user_context'
+                and 'subscription_access_until' = any (proargnames))
+union all
+select '0017_subscription_write_guard',
+  exists (select 1 from pg_proc where proname = 'org_subscription_allows_writes')
 order by migration;

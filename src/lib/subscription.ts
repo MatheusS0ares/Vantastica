@@ -94,3 +94,15 @@ export function getBillingContact() {
 export function whatsappLink(number: string, text: string): string {
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
+
+/**
+ * true quando a van passou da carência: as Server Actions do motorista
+ * recusam qualquer escrita. O banco faz a mesma checagem (migration
+ * 0017), e GRACE_DAYS aqui precisa bater com os 7 dias de lá. Admin
+ * impersonando não tem a data no contexto, então nunca é bloqueado.
+ */
+export function subscriptionBlocksWrites(
+  accessUntil: string | null | undefined,
+): boolean {
+  return getSubscriptionState(accessUntil).status === "vencida";
+}

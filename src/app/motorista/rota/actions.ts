@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getUserContext } from "@/lib/supabase/user-context";
+import { subscriptionBlocksWrites } from "@/lib/subscription";
 import { getVehicleLocation } from "@/lib/supabase/location";
 import { notifyGuardiansOfCheckin } from "@/lib/notifications";
 import type { Shift } from "@/lib/shifts";
@@ -21,6 +22,7 @@ export async function recordCheckin(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   const supabase = await createClient();
   const occurredAt = new Date();
@@ -127,6 +129,7 @@ export async function updateVehicleLocation(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") return;
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) return;
 
   const supabase = await createClient();
   await supabase.from("vehicle_locations").upsert(
@@ -159,6 +162,7 @@ export async function moveStudentInShift(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") return;
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) return;
 
   const supabase = await createClient();
 

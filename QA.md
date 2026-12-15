@@ -24,7 +24,9 @@ roteiro sempre que eu avisar que subi uma mudança grande.
       `0016_organization_subscriptions.sql` (cria a assinatura de cada
       van; as vans que já existem entram como **Fundador** com acesso
       até 28/02/2027 — troque a data no arquivo antes de rodar se quiser
-      outra)
+      outra), e logo depois
+      `0017_subscription_write_guard.sql` (faz o banco recusar escrita de
+      van vencida, mesmo por fora do app)
 - [ ] Na Vercel, configurar `BILLING_PIX_KEY` com a chave Pix que vai
       receber as assinaturas (sem ela, a tela de renovação mostra só o
       botão do WhatsApp)
@@ -321,6 +323,10 @@ aproximada) — um como motorista, outro como responsável.
       (o admin nunca é bloqueado, pra conseguir dar suporte)
 - [ ] No `/admin`, pôr **Pago até** = daqui a 30 dias e salvar → o
       motorista volta a ver o app normal
+- [ ] Com a van vencida, mesmo por fora das telas nada é gravado: no
+      SQL Editor, conferir que `select org_subscription_allows_writes('ID_DA_VAN');`
+      só dá `false` quando o vencimento passou de 7 dias (como admin, a
+      função sempre dá `true`, de propósito)
 - [ ] Um motorista comum não consegue alterar a própria assinatura: no
       console do navegador logado como motorista, um `update` em
       `organization_subscriptions` deve ser recusado pelo RLS

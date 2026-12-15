@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getUserContext } from "@/lib/supabase/user-context";
+import { subscriptionBlocksWrites } from "@/lib/subscription";
 import { uploadStudentPhoto, deleteStudentPhoto } from "@/lib/supabase/storage";
 import { createOrFindGuardianAccount } from "@/lib/supabase/admin";
 import { notifyGuardianOfNewAccount } from "@/lib/notifications";
@@ -17,6 +18,7 @@ function readField(formData: FormData, name: string): string {
 export async function createStudent(formData: FormData) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   const fullName = readField(formData, "fullName");
   const schoolName = readField(formData, "schoolName") || null;
@@ -70,6 +72,7 @@ export async function updateStudentInfo(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   const fullName = readField(formData, "fullName");
   const schoolName = readField(formData, "schoolName") || null;
@@ -116,6 +119,7 @@ export async function activateGuardianAccount(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   const email = readField(formData, "email");
   const password = readField(formData, "password");
@@ -201,6 +205,7 @@ export async function updateGuardian(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   const fullName = readField(formData, "fullName");
   const phone = readField(formData, "phone") || null;
@@ -246,6 +251,7 @@ export async function updateStudentPhoto(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   const photoFile = formData.get("photo") as File | null;
   if (!photoFile || photoFile.size === 0) return;
@@ -295,6 +301,7 @@ export async function updateStudentShifts(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   const supabase = await createClient();
 
@@ -343,6 +350,7 @@ export async function bulkUpdateShiftForStudents(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   if (!isShift(shift)) redirect("/motorista/alunos/turnos");
 
@@ -385,6 +393,7 @@ export async function bulkUpdateShiftForStudents(
 export async function createIncident(studentId: string, formData: FormData) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   const title = readField(formData, "title");
   const description = readField(formData, "description") || null;
@@ -413,6 +422,7 @@ export async function addGuardianToStudent(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
+  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
 
   const fullName = readField(formData, "fullName");
   const email = readField(formData, "email");
