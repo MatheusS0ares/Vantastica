@@ -7,7 +7,11 @@ import {
   PLAN_LABELS,
   type SubscriptionState,
 } from "@/lib/subscription";
-import { impersonateOrganization, updateSubscription } from "./actions";
+import {
+  impersonateOrganization,
+  setSubscriptionEnforcement,
+  updateSubscription,
+} from "./actions";
 
 type OrganizationRow = {
   id: string;
@@ -56,6 +60,16 @@ export default async function AdminPage() {
     .from("organization_subscriptions")
     .select("organization_id, plan, trial_ends_at, paid_until, monthly_price_cents, notes");
 
+  // Chave global "Bloquear vans vencidas" (migration 0017). Antes da
+  // migration a tabela não existe: settingsReady fica false e o painel
+  // explica que falta rodar a 0017, sem quebrar a página.
+  const { data: settings, error: settingsError } = await supabase
+    .from("platform_settings")
+    .select("subscription_enforced")
+    .maybeSingle<{ subscription_enforced: boolean }>();
+  const settingsReady = !settingsError && settings != null;
+  const enforced = settings?.subscription_enforced === true;
+
   const subsByOrg = new Map(
     ((subsRaw ?? []) as SubscriptionRow[]).map((sub) => [sub.organization_id, sub]),
   );
@@ -90,6 +104,42 @@ export default async function AdminPage() {
         Organizações
       </h1>
 
+      <div className="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-heading font-semibold text-navy">
+            Bloquear vans vencidas
+          </span>
+          <span
+            className={`rounded-pill px-3 py-0.5 text-xs font-semibold ${
+              enforced ? "bg-coral/10 text-coral" : "bg-border text-muted"
+            }`}
+          >
+            {enforced ? "Ligado" : "Desligado"}
+          </span>
+        </div>
+        <span className="text-sm text-muted">
+          {enforced
+            ? "Van vencida há mais de 7 dias vê a tela de renovação e não consegue gravar nada. Os pais seguem com acesso normal."
+            : "Van vencida só vê um aviso no topo e segue usando o app normalmente."}
+        </span>
+        {settingsReady ? (
+          <form action={setSubscriptionEnforcement.bind(null, !enforced)}>
+            <button
+              type="submit"
+              className={`w-full rounded-pill px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 ${
+                enforced ? "bg-navy" : "bg-coral"
+              }`}
+            >
+              {enforced ? "Desligar bloqueio" : "Ligar bloqueio"}
+            </button>
+          </form>
+        ) : (
+          <span className="text-xs text-muted">
+            Disponível depois de rodar a migration 0017 no Supabase.
+          </span>
+        )}
+      </div>
+
       {orgsWithCounts.length === 0 && (
         <p className="text-sm text-muted">Nenhuma organização cadastrada.</p>
       )}
@@ -98,7 +148,10 @@ export default async function AdminPage() {
         {orgsWithCounts.map(({ org, studentCount, driverCount, subscription }) => {
           const until = accessUntil(subscription);
           const state = getSubscriptionState(until);
-          const badge = STATUS_BADGE[state.status];
+          const badge =
+            state.status === "vencida" && !enforced
+              ? { label: "Vencida (sem bloqueio)", className: STATUS_BADGE.vencida.className }
+              : STATUS_BADGE[state.status];
 
           return (
           <div

@@ -96,13 +96,34 @@ export function whatsappLink(number: string, text: string): string {
 }
 
 /**
- * true quando a van passou da carência: as Server Actions do motorista
- * recusam qualquer escrita. O banco faz a mesma checagem (migration
- * 0017), e GRACE_DAYS aqui precisa bater com os 7 dias de lá. Admin
- * impersonando não tem a data no contexto, então nunca é bloqueado.
+ * O bloqueio de van vencida só vale quando o admin da plataforma liga a
+ * chave "Bloquear vans vencidas" no painel (platform_settings, migration
+ * 0017). Desligada, a van vencida só vê o aviso no topo e segue usando o
+ * app — dá pra cobrar com calma antes de começar a bloquear.
  */
-export function subscriptionBlocksWrites(
-  accessUntil: string | null | undefined,
-): boolean {
-  return getSubscriptionState(accessUntil).status === "vencida";
+export type SubscriptionGateInput = {
+  subscriptionAccessUntil?: string | null;
+  subscriptionEnforced?: boolean;
+};
+
+/** true quando o app deve trocar o conteúdo pela tela de renovação. */
+export function isSubscriptionBlocked(
+  state: SubscriptionState,
+  enforced: boolean | undefined,
+): state is Extract<SubscriptionState, { status: "vencida" }> {
+  return Boolean(enforced) && state.status === "vencida";
+}
+
+/**
+ * true quando a van passou da carência E o bloqueio está ligado: as
+ * Server Actions do motorista recusam qualquer escrita. O banco faz a
+ * mesma checagem (migration 0017), e GRACE_DAYS aqui precisa bater com
+ * os 7 dias de lá. Admin impersonando não tem a data no contexto, então
+ * nunca é bloqueado.
+ */
+export function subscriptionBlocksWrites(context: SubscriptionGateInput): boolean {
+  return isSubscriptionBlocked(
+    getSubscriptionState(context.subscriptionAccessUntil),
+    context.subscriptionEnforced,
+  );
 }

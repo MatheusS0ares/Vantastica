@@ -96,3 +96,31 @@ export async function updateSubscription(
   revalidatePath("/admin");
   redirect(`/admin?success=${encodeURIComponent("Assinatura atualizada.")}`);
 }
+
+/**
+ * Liga ou desliga o bloqueio de van vencida para todas as vans. Com a
+ * chave desligada (padrão), a van vencida só vê o aviso no topo; ligada,
+ * o app do motorista e o banco (migration 0017) recusam escrita depois
+ * dos 7 dias de carência.
+ */
+export async function setSubscriptionEnforcement(enabled: boolean) {
+  await requirePlatformAdmin();
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("platform_settings")
+    .update({ subscription_enforced: enabled, updated_at: new Date().toISOString() })
+    .eq("id", true);
+
+  if (error) {
+    redirect(`/admin?error=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/motorista", "layout");
+  redirect(
+    `/admin?success=${encodeURIComponent(
+      enabled ? "Bloqueio de vans vencidas ligado." : "Bloqueio de vans vencidas desligado.",
+    )}`,
+  );
+}

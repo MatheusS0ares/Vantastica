@@ -14,7 +14,7 @@ function readField(formData: FormData, name: string): string {
 export async function updateOrganization(formData: FormData) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const name = readField(formData, "name");
   const phone = readField(formData, "phone") || null;
@@ -48,7 +48,7 @@ export async function updateOrganizationAsset(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const file = formData.get(kind) as File | null;
   if (!file || file.size === 0) return;
@@ -78,7 +78,7 @@ export async function updateOrganizationAsset(
 export async function createCalendarEvent(formData: FormData) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const eventDate = readField(formData, "eventDate");
   const title = readField(formData, "title");
@@ -103,7 +103,7 @@ export async function createCalendarEvent(formData: FormData) {
 export async function deleteCalendarEvent(eventId: string) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const supabase = await createClient();
   await supabase.from("school_calendar_events").delete().eq("id", eventId);
@@ -115,7 +115,7 @@ export async function deleteCalendarEvent(eventId: string) {
 export async function createOrganizationInvite() {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const supabase = await createClient();
   const { error } = await supabase.from("organization_invites").insert({

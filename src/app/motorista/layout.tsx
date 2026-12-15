@@ -11,7 +11,7 @@ import {
   SubscriptionBlocked,
   SubscriptionNotice,
 } from "@/components/SubscriptionGate";
-import { getSubscriptionState } from "@/lib/subscription";
+import { getSubscriptionState, isSubscriptionBlocked } from "@/lib/subscription";
 
 export const metadata: Metadata = {
   title: "VanTástica Motorista",
@@ -64,8 +64,13 @@ export default async function MotoristaLayout({
   // Admin impersonando não tem subscriptionAccessUntil no contexto (vem
   // "desconhecida") — de propósito, pra conseguir dar suporte mesmo numa
   // van vencida.
+  // A tela de renovação só substitui o app quando o admin ligou o
+  // bloqueio; com a chave desligada, a van vencida só vê o aviso.
   const subscription = getSubscriptionState(context.subscriptionAccessUntil);
-  const isBlocked = subscription.status === "vencida";
+  const isBlocked = isSubscriptionBlocked(
+    subscription,
+    context.subscriptionEnforced,
+  );
 
   return (
     <PageWatermark photoUrl={orgVanPhotoUrl}>
@@ -98,8 +103,10 @@ export default async function MotoristaLayout({
           </div>
           <SignOutButton />
         </div>
-        <SubscriptionNotice state={subscription} orgName={orgName} />
-        {isBlocked ? (
+        {!isBlocked && (
+          <SubscriptionNotice state={subscription} orgName={orgName} />
+        )}
+        {isBlocked && subscription.status === "vencida" ? (
           <SubscriptionBlocked state={subscription} orgName={orgName} />
         ) : (
           <>

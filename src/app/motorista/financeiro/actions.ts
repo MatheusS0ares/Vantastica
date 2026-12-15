@@ -14,7 +14,7 @@ function readField(formData: FormData, name: string): string {
 export async function createInvoice(formData: FormData) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const studentId = readField(formData, "studentId");
   const amountCents = parseBRLToCents(readField(formData, "amount"));
@@ -43,7 +43,7 @@ export async function createInvoice(formData: FormData) {
 export async function createBulkInvoices(formData: FormData) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const amountCents = parseBRLToCents(readField(formData, "amount"));
   const dueDate = readField(formData, "dueDate");
@@ -90,7 +90,7 @@ export async function createBulkInvoices(formData: FormData) {
 export async function markInvoiceAsPaid(invoiceId: string) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -110,7 +110,7 @@ export async function markInvoiceAsPaid(invoiceId: string) {
 export async function updateOrgPixKey(formData: FormData) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const pixKey = readField(formData, "pixKey") || null;
 

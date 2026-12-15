@@ -25,8 +25,9 @@ roteiro sempre que eu avisar que subi uma mudança grande.
       van; as vans que já existem entram como **Fundador** com acesso
       até 28/02/2027 — troque a data no arquivo antes de rodar se quiser
       outra), e logo depois
-      `0017_subscription_write_guard.sql` (faz o banco recusar escrita de
-      van vencida, mesmo por fora do app)
+      `0017_subscription_write_guard.sql` (cria a chave **Bloquear vans
+      vencidas** no `/admin`, que começa desligada, e faz o banco recusar
+      escrita de van vencida quando ela estiver ligada)
 - [ ] Na Vercel, configurar `BILLING_PIX_KEY` com a chave Pix que vai
       receber as assinaturas (sem ela, a tela de renovação mostra só o
       botão do WhatsApp)
@@ -314,19 +315,27 @@ aproximada) — um como motorista, outro como responsável.
 - [ ] Logar como motorista dessa van → faixa laranja no topo "Sua
       assinatura venceu em … O app segue liberado por mais 4 dias", com
       link **Renovar** que abre o WhatsApp
-- [ ] Mudar `trial_ends_at` pra `current_date - 10` → o app do motorista
-      mostra a tela **Sua assinatura venceu**, com preço, chave Pix (se
-      configurada) e botão do WhatsApp, sem o menu de baixo
+- [ ] Mudar `trial_ends_at` pra `current_date - 10`, com o bloqueio
+      **desligado** no `/admin` → o motorista segue usando o app normal,
+      só com a faixa "Sua assinatura venceu em … Renove para continuar"; no
+      `/admin` a van aparece como **Vencida (sem bloqueio)**
+- [ ] No `/admin`, apertar **Ligar bloqueio** → o selo vira **Ligado** e
+      o app do motorista dessa van mostra a tela **Sua assinatura
+      venceu**, com preço, chave Pix (se configurada) e botão do
+      WhatsApp, sem o menu de baixo
+- [ ] Apertar **Desligar bloqueio** → o motorista volta a ver o app
+      normal com a faixa de aviso
 - [ ] O responsável dessa van continua entrando normalmente em
       `/responsavel` (não é bloqueado)
 - [ ] Admin usando **Entrar como** nessa van vencida → vê o app normal
       (o admin nunca é bloqueado, pra conseguir dar suporte)
 - [ ] No `/admin`, pôr **Pago até** = daqui a 30 dias e salvar → o
       motorista volta a ver o app normal
-- [ ] Com a van vencida, mesmo por fora das telas nada é gravado: no
-      SQL Editor, conferir que `select org_subscription_allows_writes('ID_DA_VAN');`
-      só dá `false` quando o vencimento passou de 7 dias (como admin, a
-      função sempre dá `true`, de propósito)
+- [ ] Com a van vencida e o bloqueio ligado, mesmo por fora das telas
+      nada é gravado: no SQL Editor, conferir que
+      `select org_subscription_allows_writes('ID_DA_VAN');` só dá `false`
+      quando o vencimento passou de 7 dias e o bloqueio está ligado (com
+      ele desligado, ou como admin, a função sempre dá `true`)
 - [ ] Um motorista comum não consegue alterar a própria assinatura: no
       console do navegador logado como motorista, um `update` em
       `organization_subscriptions` deve ser recusado pelo RLS

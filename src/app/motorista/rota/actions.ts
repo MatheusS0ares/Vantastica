@@ -22,7 +22,7 @@ export async function recordCheckin(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") redirect("/login");
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) redirect("/motorista");
+  if (subscriptionBlocksWrites(context)) redirect("/motorista");
 
   const supabase = await createClient();
   const occurredAt = new Date();
@@ -129,7 +129,7 @@ export async function updateVehicleLocation(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") return;
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) return;
+  if (subscriptionBlocksWrites(context)) return;
 
   const supabase = await createClient();
   await supabase.from("vehicle_locations").upsert(
@@ -162,7 +162,7 @@ export async function moveStudentInShift(
 ) {
   const context = await getUserContext();
   if (context.role !== "motorista") return;
-  if (subscriptionBlocksWrites(context.subscriptionAccessUntil)) return;
+  if (subscriptionBlocksWrites(context)) return;
 
   const supabase = await createClient();
 

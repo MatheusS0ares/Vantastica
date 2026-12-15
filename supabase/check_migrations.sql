@@ -66,5 +66,9 @@ select '0016_organization_subscriptions',
                 and 'subscription_access_until' = any (proargnames))
 union all
 select '0017_subscription_write_guard',
-  exists (select 1 from pg_proc where proname = 'org_subscription_allows_writes')
+  to_regclass('public.platform_settings') is not null
+  and exists (select 1 from pg_proc where proname = 'org_subscription_allows_writes')
+  and exists (select 1 from pg_proc
+              where proname = 'get_user_context'
+                and 'subscription_enforced' = any (proargnames))
 order by migration;

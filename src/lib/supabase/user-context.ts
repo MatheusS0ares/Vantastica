@@ -14,6 +14,8 @@ export type UserContext =
       organizationVanPhotoUrl?: string | null;
       /** YYYY-MM-DD até quando a van tem acesso (ver migration 0016). */
       subscriptionAccessUntil?: string | null;
+      /** Chave "Bloquear vans vencidas" do admin (ver migration 0017). */
+      subscriptionEnforced?: boolean;
       isAdminImpersonation?: boolean;
     }
   | {
@@ -37,6 +39,9 @@ type UserContextRpcRow = {
   // Só existe depois da migration 0016 — antes disso vem undefined e o
   // app não restringe nada.
   subscription_access_until?: string | null;
+  // Só existe depois da migration 0017 — antes disso vem undefined e o
+  // bloqueio fica desligado (a van vencida só vê o aviso).
+  subscription_enforced?: boolean | null;
 };
 
 /**
@@ -94,6 +99,7 @@ export const getUserContext = cache(async (): Promise<UserContext> => {
       organizationLogoUrl: ctx.organization_logo_url,
       organizationVanPhotoUrl: ctx.organization_van_photo_url,
       subscriptionAccessUntil: ctx.subscription_access_until ?? null,
+      subscriptionEnforced: ctx.subscription_enforced === true,
     };
   }
 

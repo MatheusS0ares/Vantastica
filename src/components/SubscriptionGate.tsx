@@ -46,6 +46,12 @@ export function SubscriptionNotice({
     message = `Sua assinatura venceu em ${formatDateKey(state.accessUntil)}. ${remaining}`;
   }
 
+  // Só aparece com o bloqueio desligado: ligado, a van vencida vê a tela
+  // de renovação no lugar do app.
+  if (state.status === "vencida") {
+    message = `Sua assinatura venceu em ${formatDateKey(state.accessUntil)}. Renove para continuar usando o VanTástica.`;
+  }
+
   if (!message) return null;
 
   return (
