@@ -20,7 +20,14 @@ roteiro sempre que eu avisar que subi uma mudança grande.
       `0014_get_user_context_rpc.sql`,
       `0015_get_user_context_van_photo.sql` (⚠️ **precisa rodar as duas
       antes do próximo deploy** — o código já espera essa função existir
-      com essas colunas)
+      com essas colunas),
+      `0016_organization_subscriptions.sql` (cria a assinatura de cada
+      van; as vans que já existem entram como **Fundador** com acesso
+      até 28/02/2027 — troque a data no arquivo antes de rodar se quiser
+      outra)
+- [ ] Na Vercel, configurar `BILLING_PIX_KEY` com a chave Pix que vai
+      receber as assinaturas (sem ela, a tela de renovação mostra só o
+      botão do WhatsApp)
 - [ ] Virar admin da plataforma (só dá pra fazer direto no banco, de
       propósito): no SQL Editor, rodar
       `insert into platform_admins (user_id) select id from auth.users where email = 'SEU_EMAIL_AQUI';`
@@ -293,6 +300,32 @@ aproximada) — um como motorista, outro como responsável.
       não é aconselhamento jurídico**; recomendo revisar com um
       advogado antes de divulgar amplamente, principalmente pela parte
       de dados de crianças (LGPD)
+
+## 20. Assinatura da van (cobrança do VanTástica)
+
+- [ ] `/admin` → cada organização mostra um selo (**Ativa**, **Em
+      carência**, **Vencida**), o plano e "acesso até"
+- [ ] Criar uma van nova em `/cadastro` → no `/admin` ela aparece como
+      **Teste grátis**, com acesso até daqui a 30 dias
+- [ ] Simular vencimento numa van de teste: no SQL Editor, rodar
+      `update organization_subscriptions set trial_ends_at = current_date - 3, paid_until = null where organization_id = 'ID_DA_VAN';`
+- [ ] Logar como motorista dessa van → faixa laranja no topo "Sua
+      assinatura venceu em … O app segue liberado por mais 4 dias", com
+      link **Renovar** que abre o WhatsApp
+- [ ] Mudar `trial_ends_at` pra `current_date - 10` → o app do motorista
+      mostra a tela **Sua assinatura venceu**, com preço, chave Pix (se
+      configurada) e botão do WhatsApp, sem o menu de baixo
+- [ ] O responsável dessa van continua entrando normalmente em
+      `/responsavel` (não é bloqueado)
+- [ ] Admin usando **Entrar como** nessa van vencida → vê o app normal
+      (o admin nunca é bloqueado, pra conseguir dar suporte)
+- [ ] No `/admin`, pôr **Pago até** = daqui a 30 dias e salvar → o
+      motorista volta a ver o app normal
+- [ ] Um motorista comum não consegue alterar a própria assinatura: no
+      console do navegador logado como motorista, um `update` em
+      `organization_subscriptions` deve ser recusado pelo RLS
+- [ ] Landing (`vantastica.com.br`) mostra a seção **Preço** com mensal
+      e anual, e o FAQ "Quanto custa?" com os mesmos valores
 
 ---
 

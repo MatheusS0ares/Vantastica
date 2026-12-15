@@ -60,4 +60,7 @@ select '0015_get_user_context_van_photo',
     where p.proname = 'get_user_context'
       and a.attname = 'organization_van_photo_url'
   )
+union all
+select '0016_organization_subscriptions',
+  to_regclass('public.organization_subscriptions') is not null
 order by migration;

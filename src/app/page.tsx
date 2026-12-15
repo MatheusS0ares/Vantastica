@@ -8,10 +8,17 @@ import {
   WalletIcon,
   WhatsAppIcon,
 } from "@/components/icons";
+import { formatCentsAsBRL } from "@/lib/currency";
+import {
+  PRICING,
+  SUPPORT_WHATSAPP_NUMBER,
+  whatsappLink,
+} from "@/lib/subscription";
 
-const WHATSAPP_URL =
-  "https://wa.me/5561985818667?text=" +
-  encodeURIComponent("Oi! Quero saber mais sobre o VanTástica.");
+const WHATSAPP_URL = whatsappLink(
+  SUPPORT_WHATSAPP_NUMBER,
+  "Oi! Quero saber mais sobre o VanTástica.",
+);
 
 const TRUST_BADGES = [
   "📍 GPS ao vivo",
@@ -58,8 +65,7 @@ const BENTO_FEATURES = [
 const FAQS = [
   {
     question: "Quanto custa?",
-    answer:
-      "Tem uma mensalidade simples e acessível pelo uso do sistema — bem mais barata do que você imagina. O dinheiro das mensalidades dos alunos continua indo direto pra sua chave Pix, sem intermediário nenhum. Chama a gente no WhatsApp pra saber o valor certinho.",
+    answer: `Os primeiros ${PRICING.trialDays} dias são grátis. Depois, ${formatCentsAsBRL(PRICING.monthlyCents)} por mês por van (ou ${formatCentsAsBRL(PRICING.yearlyCents)} no ano), com alunos ilimitados e sem comissão. O dinheiro das mensalidades dos alunos continua indo direto pra sua chave Pix, sem intermediário nenhum.`,
   },
   {
     question: "Funciona pra quem tem mais de uma van (frota)?",
@@ -121,6 +127,12 @@ export default function Home() {
             </span>
           </div>
           <div className="flex items-center gap-4">
+            <Link
+              href="#precos"
+              className="hidden text-sm font-medium text-white/80 transition hover:text-white sm:block"
+            >
+              Preço
+            </Link>
             <Link
               href="#faq"
               className="hidden text-sm font-medium text-white/80 transition hover:text-white sm:block"
@@ -266,6 +278,44 @@ export default function Home() {
         </div>
       </section>
 
+      <section id="precos" className="scroll-mt-16 px-6 py-16">
+        <div className="animate-fade-in-up mx-auto mb-10 flex max-w-2xl flex-col items-center gap-2 text-center">
+          <span className="text-sm font-semibold uppercase tracking-wide text-blue">
+            Preço
+          </span>
+          <h2 className="font-heading text-2xl font-bold text-navy sm:text-3xl">
+            Um preço só, sem comissão
+          </h2>
+        </div>
+
+        <div className="mx-auto grid max-w-2xl gap-4 sm:grid-cols-2">
+          <div className="animate-fade-in-up flex flex-col gap-2 rounded-card bg-surface p-6 shadow-card">
+            <span className="font-heading font-semibold text-navy">Mensal</span>
+            <span className="font-heading text-3xl font-bold text-navy">
+              {formatCentsAsBRL(PRICING.monthlyCents)}
+              <span className="text-sm font-normal text-muted"> por van/mês</span>
+            </span>
+            <span className="text-sm text-muted">
+              {PRICING.trialDays} dias grátis pra testar, sem cartão.
+            </span>
+          </div>
+          <div className="animate-fade-in-up flex flex-col gap-2 rounded-card bg-surface p-6 shadow-card">
+            <span className="font-heading font-semibold text-navy">Anual</span>
+            <span className="font-heading text-3xl font-bold text-navy">
+              {formatCentsAsBRL(PRICING.yearlyCents)}
+              <span className="text-sm font-normal text-muted"> por van/ano</span>
+            </span>
+            <span className="text-sm text-muted">
+              Dois meses de desconto em relação ao mensal.
+            </span>
+          </div>
+        </div>
+
+        <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-muted">
+          Alunos, responsáveis e motoristas ilimitados. Os pais usam de graça.
+        </p>
+      </section>
+
       <section id="faq" className="scroll-mt-16 px-6 py-16">
         <div className="animate-fade-in-up mx-auto mb-10 flex max-w-2xl flex-col items-center gap-2 text-center">
           <span className="text-sm font-semibold uppercase tracking-wide text-blue">
@@ -308,8 +358,9 @@ export default function Home() {
                 Pronto pra simplificar sua van escolar?
               </span>
               <p className="max-w-sm text-sm text-white/80">
-                Investimento simples e acessível — bem mais barato do que
-                você imagina. Fala com a gente pra saber o valor.
+                {PRICING.trialDays} dias grátis, depois{" "}
+                {formatCentsAsBRL(PRICING.monthlyCents)} por mês por van.
+                Ficou com dúvida? Fala com a gente.
               </p>
               <a
                 href={WHATSAPP_URL}

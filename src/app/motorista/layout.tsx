@@ -7,6 +7,11 @@ import { MotoristaNav } from "@/components/MotoristaNav";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { PageWatermark } from "@/components/PageWatermark";
 import { stopImpersonating } from "@/app/admin/actions";
+import {
+  SubscriptionBlocked,
+  SubscriptionNotice,
+} from "@/components/SubscriptionGate";
+import { getSubscriptionState } from "@/lib/subscription";
 
 export const metadata: Metadata = {
   title: "VanTástica Motorista",
@@ -56,6 +61,12 @@ export default async function MotoristaLayout({
     orgVanPhotoUrl = org?.van_photo_url;
   }
 
+  // Admin impersonando não tem subscriptionAccessUntil no contexto (vem
+  // "desconhecida") — de propósito, pra conseguir dar suporte mesmo numa
+  // van vencida.
+  const subscription = getSubscriptionState(context.subscriptionAccessUntil);
+  const isBlocked = subscription.status === "vencida";
+
   return (
     <PageWatermark photoUrl={orgVanPhotoUrl}>
       <div className="flex flex-1 flex-col pb-24">
@@ -87,9 +98,16 @@ export default async function MotoristaLayout({
           </div>
           <SignOutButton />
         </div>
-        <InstallPrompt />
-        {children}
-        <MotoristaNav />
+        <SubscriptionNotice state={subscription} orgName={orgName} />
+        {isBlocked ? (
+          <SubscriptionBlocked state={subscription} orgName={orgName} />
+        ) : (
+          <>
+            <InstallPrompt />
+            {children}
+            <MotoristaNav />
+          </>
+        )}
       </div>
     </PageWatermark>
   );

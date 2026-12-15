@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { parseBRLToCents } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/server";
 import { IMPERSONATION_COOKIE } from "@/lib/supabase/user-context";
 
@@ -47,4 +49,50 @@ export async function stopImpersonating() {
   cookieStore.delete(IMPERSONATION_COOKIE);
 
   redirect("/admin");
+}
+
+const PLANS = ["teste", "fundador", "mensal", "anual", "cortesia"] as const;
+
+/**
+ * Registra pagamento / muda o plano de uma van. É o único jeito de
+ * escrever em organization_subscriptions (RLS só deixa o admin da
+ * plataforma — ver migration 0016).
+ */
+export async function updateSubscription(
+  organizationId: string,
+  formData: FormData,
+) {
+  await requirePlatformAdmin();
+
+  const plan = String(formData.get("plan") ?? "");
+  const paidUntil = String(formData.get("paid_until") ?? "").trim();
+  const priceRaw = String(formData.get("monthly_price") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!PLANS.includes(plan as (typeof PLANS)[number])) {
+    redirect(`/admin?error=${encodeURIComponent("Plano inválido.")}`);
+  }
+
+  if (paidUntil && !/^\d{4}-\d{2}-\d{2}$/.test(paidUntil)) {
+    redirect(`/admin?error=${encodeURIComponent("Data de pagamento inválida.")}`);
+  }
+
+  const monthlyPriceCents = priceRaw ? parseBRLToCents(priceRaw) : null;
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("organization_subscriptions").upsert({
+    organization_id: organizationId,
+    plan,
+    paid_until: paidUntil || null,
+    monthly_price_cents: monthlyPriceCents,
+    notes: notes || null,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) {
+    redirect(`/admin?error=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin");
+  redirect(`/admin?success=${encodeURIComponent("Assinatura atualizada.")}`);
 }

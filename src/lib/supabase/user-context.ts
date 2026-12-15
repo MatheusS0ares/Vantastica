@@ -12,6 +12,8 @@ export type UserContext =
       organizationName?: string;
       organizationLogoUrl?: string | null;
       organizationVanPhotoUrl?: string | null;
+      /** YYYY-MM-DD até quando a van tem acesso (ver migration 0016). */
+      subscriptionAccessUntil?: string | null;
       isAdminImpersonation?: boolean;
     }
   | {
@@ -32,6 +34,9 @@ type UserContextRpcRow = {
   organization_van_photo_url: string | null;
   guardian_id: string | null;
   guardian_van_photo_url: string | null;
+  // Só existe depois da migration 0016 — antes disso vem undefined e o
+  // app não restringe nada.
+  subscription_access_until?: string | null;
 };
 
 /**
@@ -88,6 +93,7 @@ export const getUserContext = cache(async (): Promise<UserContext> => {
       organizationName: ctx.organization_name ?? undefined,
       organizationLogoUrl: ctx.organization_logo_url,
       organizationVanPhotoUrl: ctx.organization_van_photo_url,
+      subscriptionAccessUntil: ctx.subscription_access_until ?? null,
     };
   }
 
